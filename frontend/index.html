@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MoodTunes — Emotion-Driven Music</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --accent: #22d3ee;
+      --bg: #080b12;
+      --surface: #0e1420;
+      --surface2: #141c2e;
+      --border: rgba(255,255,255,0.07);
+      --text: #f0f4ff;
+      --muted: rgba(240,244,255,0.5);
+    }
+
+    body {
+      font-family: 'Syne', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    .mono { font-family: 'JetBrains Mono', monospace; }
+
+    .orb {
+      position: fixed; border-radius: 50%;
+      filter: blur(90px); pointer-events: none; z-index: 0;
+      transition: background 0.7s ease;
+    }
+    .orb1 { width: 500px; height: 500px; background: rgba(34,211,238,0.08); top: -120px; left: -120px; }
+    .orb2 { width: 400px; height: 400px; background: rgba(167,139,250,0.08); bottom: 80px; right: -80px; }
+
+    .wrap { max-width: 860px; margin: 0 auto; padding: 0 24px; position: relative; z-index: 1; }
+
+    /* NAV */
+    nav {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 22px 0; border-bottom: 1px solid var(--border);
+    }
+    .logo { font-size: 20px; font-weight: 800; letter-spacing: -0.5px; }
+    .logo span { color: var(--accent); }
+    .badge {
+      font-family: 'JetBrains Mono', monospace; font-size: 11px;
+      padding: 5px 10px; border-radius: 20px; color: var(--accent);
+      background: rgba(34,211,238,0.06); border: 1px solid rgba(34,211,238,0.25);
+    }
+
+    /* HERO */
+    .hero { padding: 72px 0 48px; text-align: center; }
+    .hero-pill {
+      display: inline-flex; align-items: center; gap: 8px;
+      font-family: 'JetBrains Mono', monospace; font-size: 11px;
+      color: var(--accent); background: rgba(34,211,238,0.08);
+      border: 1px solid rgba(34,211,238,0.2); border-radius: 20px;
+      padding: 6px 14px; margin-bottom: 28px;
+    }
+    .pill-dot { width: 6px; height: 6px; background: var(--accent); border-radius: 50%; animation: blink 1.5s infinite; }
+    @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+    h1 { font-size: clamp(38px, 5.5vw, 68px); font-weight: 800; line-height: 1.05; letter-spacing: -2px; margin-bottom: 18px; }
+    h1 em { font-style: normal; color: var(--accent); }
+    .sub { font-size: 15px; color: var(--muted); max-width: 440px; margin: 0 auto 36px; line-height: 1.7; font-family: 'JetBrains Mono', monospace; }
+
+    /* ── MAIN APP CARD ── */
+    .app-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px; overflow: hidden;
+      margin-bottom: 64px;
+      transition: border-color 0.5s;
+    }
+
+    .card-header {
+      padding: 16px 22px; border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; gap: 8px;
+    }
+    .dot { width: 10px; height: 10px; border-radius: 50%; }
+    .dot-r { background: #ff5f56; } .dot-y { background: #ffbd2e; } .dot-g { background: #27c93f; }
+    .header-title { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--muted); margin-left: 6px; }
+
+    .card-body { display: grid; grid-template-columns: 1fr 1fr; min-height: 340px; }
+    @media(max-width: 600px) { .card-body { grid-template-columns: 1fr; } }
+
+    /* LEFT — upload */
+    .upload-panel {
+      padding: 32px; border-right: 1px solid var(--border);
+      display: flex; flex-direction: column; align-items: center; gap: 18px;
+    }
+
+    .upload-zone {
+      width: 100%; aspect-ratio: 4/3; max-width: 240px;
+      border-radius: 12px; border: 2px dashed var(--border);
+      background: #0a0e18; cursor: pointer;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 10px; transition: border-color 0.2s, background 0.2s;
+      position: relative; overflow: hidden;
+    }
+    .upload-zone:hover { border-color: rgba(34,211,238,0.4); background: rgba(34,211,238,0.03); }
+    .upload-zone.drag-over { border-color: var(--accent); background: rgba(34,211,238,0.06); }
+
+    .upload-preview {
+      position: absolute; inset: 0; object-fit: cover;
+      width: 100%; height: 100%; display: none; border-radius: 10px;
+    }
+    .upload-preview.visible { display: block; }
+
+    .upload-icon { font-size: 36px; opacity: 0.25; pointer-events: none; }
+    .upload-hint {
+      font-family: 'JetBrains Mono', monospace; font-size: 11px;
+      color: var(--muted); text-align: center; pointer-events: none; line-height: 1.6;
+    }
+    .upload-overlay-hint { pointer-events: none; }
+
+    #fileInput { display: none; }
+
+    .analyse-btn {
+      width: 100%; max-width: 240px;
+      background: var(--accent); color: #080b12;
+      border: none; border-radius: 8px; padding: 12px 0;
+      font-family: 'Syne', sans-serif; font-weight: 700; font-size: 14px;
+      cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px;
+      transition: opacity 0.2s, transform 0.15s;
+    }
+    .analyse-btn:hover:not(:disabled) { opacity: 0.85; transform: translateY(-1px); }
+    .analyse-btn:active:not(:disabled) { transform: scale(0.97); }
+    .analyse-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    .upload-sub { font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--muted); text-align: center; }
+
+    /* RIGHT — result */
+    .result-panel {
+      padding: 32px; display: flex; flex-direction: column; gap: 18px;
+      justify-content: center;
+    }
+
+    .result-placeholder {
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 12px; height: 100%; opacity: 0.3;
+    }
+    .result-placeholder span { font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--muted); }
+
+    .result-content { display: none; flex-direction: column; gap: 16px; }
+    .result-content.visible { display: flex; animation: fadeUp 0.4s ease; }
+    @keyframes fadeUp { from{opacity:0;transform:translateY(10px)} to{opacity:1;transform:translateY(0)} }
+
+    .emotion-pill {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: rgba(34,211,238,0.1); border: 1px solid rgba(34,211,238,0.3);
+      border-radius: 20px; padding: 7px 14px; width: fit-content;
+      transition: background 0.5s, border-color 0.5s;
+    }
+    .emotion-emoji { font-size: 18px; }
+    .emotion-label { font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--accent); transition: color 0.5s; }
+
+    .conf-row { display: flex; align-items: center; gap: 10px; }
+    .ring-svg { flex-shrink: 0; }
+    .ring-track { fill: none; stroke: rgba(255,255,255,0.07); stroke-width: 4; }
+    .ring-fill {
+      fill: none; stroke: var(--accent); stroke-width: 4; stroke-linecap: round;
+      stroke-dasharray: 107; stroke-dashoffset: 107;
+      transform: rotate(-90deg); transform-origin: 50% 50%;
+      transition: stroke-dashoffset 0.9s ease, stroke 0.5s;
+    }
+    .conf-text { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--muted); }
+
+    /* all-emotion bars */
+    .all-emotions { display: flex; flex-direction: column; gap: 5px; }
+    .emo-bar-row { display: flex; align-items: center; gap: 8px; }
+    .emo-bar-label { font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--muted); width: 60px; flex-shrink: 0; }
+    .emo-bar-track { flex: 1; height: 4px; background: rgba(255,255,255,0.06); border-radius: 2px; overflow: hidden; }
+    .emo-bar-fill { height: 100%; background: var(--accent); border-radius: 2px; width: 0%; transition: width 0.8s ease, background 0.5s; }
+    .emo-bar-pct { font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--muted); width: 34px; text-align: right; }
+
+    /* track card */
+    .track-card {
+      background: var(--surface2); border: 1px solid var(--border);
+      border-radius: 10px; padding: 12px 14px;
+      display: flex; align-items: center; gap: 12px;
+    }
+    .album-art {
+      width: 44px; height: 44px; border-radius: 6px; flex-shrink: 0;
+      background: linear-gradient(135deg, #1DB954, #0a6b33);
+      display: flex; align-items: center; justify-content: center; font-size: 20px;
+      overflow: hidden;
+    }
+    .album-art img { width: 100%; height: 100%; object-fit: cover; border-radius: 6px; }
+    .track-info { flex: 1; min-width: 0; }
+    .track-name { font-weight: 700; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .track-artist { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    .wave { display: flex; align-items: flex-end; gap: 2px; height: 22px; }
+    .bar { width: 3px; background: var(--accent); border-radius: 2px; animation: wave 0.8s ease-in-out infinite alternate; transition: background 0.5s; }
+    .bar:nth-child(1){height:7px;animation-delay:0s}.bar:nth-child(2){height:15px;animation-delay:.1s}
+    .bar:nth-child(3){height:21px;animation-delay:.2s}.bar:nth-child(4){height:13px;animation-delay:.15s}
+    .bar:nth-child(5){height:19px;animation-delay:.05s}.bar:nth-child(6){height:9px;animation-delay:.25s}
+    .bar:nth-child(7){height:17px;animation-delay:.12s}.bar:nth-child(8){height:6px;animation-delay:.3s}
+    .bar:nth-child(9){height:14px;animation-delay:.08s}.bar:nth-child(10){height:19px;animation-delay:.18s}
+    @keyframes wave { from{transform:scaleY(0.35)} to{transform:scaleY(1)} }
+
+    /* spotify open link */
+    .spotify-btn {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: #1DB954; color: #000; font-weight: 700; font-size: 12px;
+      font-family: 'Syne', sans-serif;
+      padding: 8px 14px; border-radius: 6px; text-decoration: none;
+      transition: opacity 0.2s; width: fit-content;
+    }
+    .spotify-btn:hover { opacity: 0.85; }
+
+    /* error */
+    .error-box {
+      display: none; background: rgba(248,113,113,0.08); border: 1px solid rgba(248,113,113,0.3);
+      border-radius: 10px; padding: 14px 16px;
+      font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #fca5a5;
+    }
+    .error-box.visible { display: block; animation: fadeUp 0.3s ease; }
+
+    /* loading overlay on upload zone */
+    .scanning-overlay {
+      position: absolute; inset: 0; display: none;
+      flex-direction: column; align-items: center; justify-content: center;
+      background: rgba(8,11,18,0.75); gap: 10px; border-radius: 10px;
+    }
+    .scanning-overlay.visible { display: flex; }
+    .scan-line-anim {
+      position: absolute; left: 0; right: 0; height: 2px;
+      background: linear-gradient(90deg, transparent, var(--accent), transparent);
+      animation: scanV 1.2s linear infinite;
+    }
+    @keyframes scanV { 0%{top:0%} 100%{top:100%} }
+    .scan-label { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--accent); z-index: 1; }
+
+    /* SECTIONS */
+    .section { padding: 48px 0; }
+    .section-tag { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--accent); letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 10px; }
+    .section-title { font-size: 26px; font-weight: 800; letter-spacing: -0.5px; margin-bottom: 8px; }
+    .section-sub { font-size: 13px; color: var(--muted); font-family: 'JetBrains Mono', monospace; margin-bottom: 28px; }
+    hr.div { border: none; border-top: 1px solid var(--border); }
+
+    /* FEATURES */
+    .features { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px; }
+    .feat { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 20px; transition: border-color 0.2s, transform 0.2s; }
+    .feat:hover { border-color: rgba(34,211,238,0.2); transform: translateY(-2px); }
+    .feat-icon { font-size: 22px; margin-bottom: 10px; }
+    .feat-title { font-size: 13px; font-weight: 700; margin-bottom: 5px; }
+    .feat-desc { font-size: 11px; color: var(--muted); font-family: 'JetBrains Mono', monospace; line-height: 1.6; }
+
+    /* EMOTION TABLE */
+    .emo-table { display: grid; grid-template-columns: repeat(auto-fit, minmax(195px, 1fr)); gap: 10px; }
+    .emo-row { display: flex; align-items: center; gap: 12px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; }
+    .emo-emoji { font-size: 20px; flex-shrink: 0; }
+    .emo-name { font-size: 13px; font-weight: 700; margin-bottom: 2px; }
+    .emo-genres { font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--muted); }
+
+    /* ARCH */
+    .arch-box { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 22px; font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--muted); line-height: 2; overflow-x: auto; }
+    .arch-box .k { color: var(--accent); } .arch-box .v { color: #a78bfa; } .arch-box .c { color: rgba(240,244,255,0.2); }
+
+    /* STACK */
+    .stack-list { display: flex; flex-direction: column; gap: 8px; }
+    .stack-item { display: flex; align-items: center; gap: 14px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 12px 16px; transition: border-color 0.2s; }
+    .stack-item:hover { border-color: rgba(34,211,238,0.2); }
+    .stack-tag { font-family: 'JetBrains Mono', monospace; font-size: 10px; padding: 3px 8px; border-radius: 4px; flex-shrink: 0; background: rgba(34,211,238,0.08); color: var(--accent); border: 1px solid rgba(34,211,238,0.2); }
+    .stack-name { font-size: 13px; font-weight: 700; flex: 1; }
+    .stack-desc { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--muted); text-align: right; }
+
+    /* CTA / FOOTER */
+    .cta-section { padding: 56px 0; text-align: center; border-top: 1px solid var(--border); }
+    .cta-section h2 { font-size: 32px; font-weight: 800; letter-spacing: -1px; margin-bottom: 10px; }
+    .cta-section h2 em { font-style: normal; color: var(--accent); }
+    .cta-section p { font-family: 'JetBrains Mono', monospace; font-size: 13px; color: var(--muted); margin-bottom: 24px; }
+    .btn-primary { display: inline-flex; align-items: center; gap: 8px; background: var(--accent); color: #080b12; font-family: 'Syne', sans-serif; font-weight: 700; font-size: 14px; padding: 13px 24px; border-radius: 8px; text-decoration: none; border: none; cursor: pointer; transition: opacity 0.2s, transform 0.2s; }
+    .btn-primary:hover { opacity: 0.85; transform: translateY(-1px); }
+    .btn-secondary { display: inline-flex; align-items: center; gap: 8px; background: transparent; color: var(--text); font-family: 'Syne', sans-serif; font-weight: 700; font-size: 14px; padding: 13px 24px; border-radius: 8px; text-decoration: none; border: 1px solid var(--border); cursor: pointer; transition: border-color 0.2s, transform 0.2s; }
+    .btn-secondary:hover { border-color: rgba(255,255,255,0.2); transform: translateY(-1px); }
+    .cta-row { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+    footer { border-top: 1px solid var(--border); padding: 20px 0; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
+    .footer-left { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--muted); }
+    .footer-links { display: flex; gap: 16px; }
+    .footer-links a { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--muted); text-decoration: none; }
+    .footer-links a:hover { color: var(--accent); }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .spin { display: inline-block; animation: spin 0.7s linear infinite; }
+  </style>
+</head>
+<body>
+
+<div class="orb orb1" id="orb1"></div>
+<div class="orb orb2" id="orb2"></div>
+
+<div class="wrap">
+
+  <!-- NAV -->
+  <nav>
+    <div class="logo">Mood<span>Tunes</span></div>
+    <div style="display:flex;gap:10px;align-items:center">
+      <div class="badge">CNN · Spotify · v2.0</div>
+      <a href="https://github.com/your-username/moodtunes" class="btn-secondary" style="padding:7px 14px;font-size:12px;">GitHub ↗</a>
+    </div>
+  </nav>
+
+  <!-- HERO -->
+  <section class="hero">
+    <div class="hero-pill"><div class="pill-dot"></div> CNN emotion detection · Spotify integration</div>
+    <h1>Music that reads<br><em>your mood.</em></h1>
+    <p class="sub">Upload a photo. Our CNN reads your emotion. Get the perfect Spotify track — instantly.</p>
+  </section>
+
+  <!-- ── MAIN APP CARD ── -->
+  <div class="app-card" id="appCard">
+    <div class="card-header">
+      <div class="dot dot-r"></div><div class="dot dot-y"></div><div class="dot dot-g"></div>
+      <span class="header-title">moodtunes — upload image → detect emotion → get track</span>
+    </div>
+    <div class="card-body">
+
+      <!-- LEFT: Upload -->
+      <div class="upload-panel">
+        <div class="upload-zone" id="uploadZone" onclick="document.getElementById('fileInput').click()">
+          <img class="upload-preview" id="uploadPreview" alt="preview" />
+          <div class="scanning-overlay" id="scanOverlay">
+            <div class="scan-line-anim"></div>
+            <span class="scan-label">● Analysing…</span>
+          </div>
+          <div class="upload-overlay-hint" id="uploadHint">
+            <div class="upload-icon">🖼</div>
+            <div class="upload-hint">Drop an image here<br/>or click to browse<br/><span style="color:rgba(240,244,255,0.3)">JPG · PNG · WEBP</span></div>
+          </div>
+        </div>
+        <input type="file" id="fileInput" accept="image/jpeg,image/png,image/webp" />
+        <button class="analyse-btn" id="analyseBtn" disabled onclick="analyseImage()">
+          Analyse Mood
+        </button>
+        <div class="upload-sub">Privacy-first · image is never stored · analysed in-memory</div>
+      </div>
+
+      <!-- RIGHT: Result -->
+      <div class="result-panel">
+        <div class="result-placeholder" id="resultPlaceholder">
+          <span style="font-size:32px;opacity:0.15">🎭</span>
+          <span>Upload a photo to detect emotion</span>
+        </div>
+
+        <div class="result-content" id="resultContent">
+          <!-- Emotion pill -->
+          <div class="emotion-pill" id="emotionPill">
+            <span class="emotion-emoji" id="emotionEmoji">😊</span>
+            <span class="emotion-label" id="emotionLabel">HAPPY</span>
+          </div>
+
+          <!-- Confidence ring -->
+          <div class="conf-row">
+            <svg class="ring-svg" width="44" height="44" viewBox="0 0 44 44">
+              <circle class="ring-track" cx="22" cy="22" r="17"/>
+              <circle class="ring-fill" id="ringFill" cx="22" cy="22" r="17"/>
+              <text id="ringPctText" x="22" y="26" text-anchor="middle" fill="rgba(240,244,255,0.9)" font-family="JetBrains Mono" font-size="8" font-weight="500">0%</text>
+            </svg>
+            <span class="conf-text" id="confText">0% confidence</span>
+          </div>
+
+          <!-- All-emotion breakdown bars -->
+          <div class="all-emotions" id="allEmotions"></div>
+
+          <!-- Track card -->
+          <div class="track-card" id="trackCard">
+            <div class="album-art" id="albumArt">🎵</div>
+            <div class="track-info">
+              <div class="track-name" id="trackName">—</div>
+              <div class="track-artist" id="trackArtist">—</div>
+            </div>
+            <div class="wave">
+              <div class="bar"></div><div class="bar"></div><div class="bar"></div>
+              <div class="bar"></div><div class="bar"></div><div class="bar"></div>
+              <div class="bar"></div><div class="bar"></div><div class="bar"></div>
+              <div class="bar"></div>
+            </div>
+          </div>
+
+          <!-- Spotify open button -->
+          <a class="spotify-btn" id="spotifyBtn" href="#" target="_blank" rel="noopener" style="display:none">
+            ♫ Open in Spotify
+          </a>
+        </div>
+
+        <!-- Error -->
+        <div class="error-box" id="errorBox"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- FEATURES -->
+  <section class="section">
+    <div class="section-tag">Features</div>
+    <div class="section-title">How it works in three steps.</div>
+    <div class="section-sub">Upload → CNN detects emotion → Spotify track served instantly.</div>
+    <div class="features">
+      <div class="feat"><div class="feat-icon">🖼</div><div class="feat-title">Image Upload</div><div class="feat-desc">Drop any JPG, PNG or WEBP. Processed locally on the server — never stored or logged.</div></div>
+      <div class="feat"><div class="feat-icon">🧠</div><div class="feat-title">CNN Emotion Detection</div><div class="feat-desc">FER-2013-trained CNN classifies 7 emotions with per-class confidence scores via DeepFace.</div></div>
+      <div class="feat"><div class="feat-icon">📊</div><div class="feat-title">Confidence Breakdown</div><div class="feat-desc">Full probability bars for all 7 emotions so you see exactly what the model detected.</div></div>
+      <div class="feat"><div class="feat-icon">🎵</div><div class="feat-title">Live Spotify Search</div><div class="feat-desc">Real-time genre-based track fetch via Spotify Web API with album art and direct link.</div></div>
+      <div class="feat"><div class="feat-icon">🎨</div><div class="feat-title">Mood-Reactive UI</div><div class="feat-desc">Accent colour, glow orbs, confidence ring, and waveform all shift per detected emotion.</div></div>
+      <div class="feat"><div class="feat-icon">🔒</div><div class="feat-title">Privacy-First</div><div class="feat-desc">Images decoded in RAM, analysed, discarded. No storage. No accounts. No cookies.</div></div>
+    </div>
+  </section>
+
+  <hr class="div" />
+
+  <!-- EMOTION MAP -->
+  <section class="section">
+    <div class="section-tag">Mapping</div>
+    <div class="section-title">Emotion → Genre.</div>
+    <div class="section-sub">7 CNN output classes map to curated Spotify genre pools.</div>
+    <div class="emo-table">
+      <div class="emo-row"><div class="emo-emoji">😊</div><div><div class="emo-name">Happy</div><div class="emo-genres">pop · dance · feel-good</div></div></div>
+      <div class="emo-row"><div class="emo-emoji">😢</div><div><div class="emo-name">Sad</div><div class="emo-genres">acoustic · piano · rainy-day</div></div></div>
+      <div class="emo-row"><div class="emo-emoji">😠</div><div><div class="emo-name">Angry</div><div class="emo-genres">metal · hard-rock · punk</div></div></div>
+      <div class="emo-row"><div class="emo-emoji">😲</div><div><div class="emo-name">Surprise</div><div class="emo-genres">edm · synth-pop · electro</div></div></div>
+      <div class="emo-row"><div class="emo-emoji">😨</div><div><div class="emo-name">Fear</div><div class="emo-genres">ambient · cinematic · dark</div></div></div>
+      <div class="emo-row"><div class="emo-emoji">🤢</div><div><div class="emo-name">Disgust</div><div class="emo-genres">industrial · experimental</div></div></div>
+      <div class="emo-row"><div class="emo-emoji">😐</div><div><div class="emo-name">Neutral</div><div class="emo-genres">indie · lo-fi · chill</div></div></div>
+    </div>
+  </section>
+
+  <hr class="div" />
+
+  <!-- ARCHITECTURE -->
+  <section class="section">
+    <div class="section-tag">Architecture</div>
+    <div class="section-title">How it works.</div>
+    <div class="section-sub">Browser uploads → FastAPI decodes → CNN classifies → Spotify responds.</div>
+    <div class="arch-box">
+      <span class="k">Browser</span> <span class="c">// plain HTML + JS</span><br>
+      &nbsp;&nbsp;&lt;input type="file"&gt; → canvas.toDataURL() → <span class="v">base64 JPEG</span><br>
+      &nbsp;&nbsp;<span class="k">POST /analyze</span> { image: base64 } ────────────►<br>
+      &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="k">FastAPI</span> <span class="c">// Python</span><br>
+      &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;cv2.imdecode() → CLAHE pre-process<br>
+      &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="v">CNN (FER-2013)</span> → 7-class softmax<br>
+      &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;dominant_emotion → Spotipy.search()<br>
+      &nbsp;&nbsp;◄─── <span class="k">JSON</span> { emotion, confidence, all_scores, track… }<br>
+      &nbsp;&nbsp;Reveal: emotion pill · confidence ring · bars · Spotify card
+    </div>
+  </section>
+
+  <hr class="div" />
+
+  <!-- STACK -->
+  <section class="section">
+    <div class="section-tag">Tech Stack</div>
+    <div class="section-title">Built on solid foundations.</div>
+    <div class="section-sub">Plain HTML/JS frontend · FastAPI backend · CNN via DeepFace · Spotify API.</div>
+    <div class="stack-list">
+      <div class="stack-item"><span class="stack-tag">FE</span><span class="stack-name">HTML + CSS + Vanilla JS</span><span class="stack-desc">Zero build step · open directly in browser</span></div>
+      <div class="stack-item"><span class="stack-tag">BE</span><span class="stack-name">FastAPI + Uvicorn</span><span class="stack-desc">Async REST · ASGI · hot-reload</span></div>
+      <div class="stack-item"><span class="stack-tag">ML</span><span class="stack-name">DeepFace CNN · OpenCV</span><span class="stack-desc">FER-2013 trained · CLAHE pre-process</span></div>
+      <div class="stack-item"><span class="stack-tag">API</span><span class="stack-name">Spotipy · Spotify Web API</span><span class="stack-desc">Genre search · track data · album art</span></div>
+    </div>
+  </section>
+
+  <!-- CTA -->
+  <div class="cta-section">
+    <h2>Try it. Upload a photo<br>get a <em>track in seconds.</em></h2>
+    <p>Scroll back up — the app is live right on this page.</p>
+    <div class="cta-row">
+      <a href="#" onclick="document.getElementById('uploadZone').click();return false;" class="btn-primary">Upload a photo ↑</a>
+      <a href="https://github.com/your-username/moodtunes" class="btn-secondary">Star on GitHub ↗</a>
+    </div>
+  </div>
+
+  <footer>
+    <div class="footer-left">© 2025 MoodTunes · MIT License</div>
+    <div class="footer-links">
+      <a href="https://github.com/your-username/moodtunes">GitHub</a>
+      <a href="https://github.com/your-username/moodtunes/issues">Report a bug</a>
+    </div>
+  </footer>
+
+</div><!-- /wrap -->
+
+<script src="src/main.js"></script>
+</body>
+</html>
